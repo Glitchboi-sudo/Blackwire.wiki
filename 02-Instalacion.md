@@ -96,28 +96,14 @@ pkill -f mitmproxy
 
 ---
 
-## Desktop Launcher
+## Versión Desktop (Tauri + Docker)
 
-### Instalar en el Menú de Aplicaciones
+Para empaquetar Blackwire como **aplicación standalone** con instaladores nativos (.deb, .AppImage, .rpm, .dmg, .msi) y aislamiento Docker completo, ver:
 
-Esto permite iniciar BlackWire desde el menú de aplicaciones sin terminal:
+**📦 [Blackwire-compile](https://github.com/yourusername/Blackwire-compile)**
 
-```bash
-./install-desktop.sh
-```
-
-Después de la instalación:
-- Busca "Blackwire" en el launcher de tu DE
-- Fijalo al dock/panel para acceso rápido
-- Asigna un atajo de teclado personalizado
-
-El launcher:
-- Inicia el server en background
-- Abre el navegador automáticamente
-- No deja terminales abiertas
-
-### Desinstalar Launcher
-
-```bash
-./uninstall-desktop.sh
-```
+Características:
+- ✅ Aplicación nativa con Tauri (Rust + WebView)
+- ✅ Backend aislado en Docker (ataques contenidos)
+- ✅ Instaladores para Linux, macOS y Windows
+- ✅ System tray y auto-gestión del contenedor

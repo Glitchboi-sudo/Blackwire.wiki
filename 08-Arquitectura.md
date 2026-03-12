@@ -1,5 +1,7 @@
 ## Descripción General del Sistema
 
+### Arquitectura Estándar (Modo Desarrollo)
+
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                        Navegador                             │
@@ -32,6 +34,8 @@
          │   Web App Objetivo   │
          └──────────────────────┘
 ```
+
+> **Nota**: Para la arquitectura de la versión desktop (Tauri + Docker), ver: **[Blackwire-compile](https://github.com/yourusername/Blackwire-compile)**
 
 ---
 
