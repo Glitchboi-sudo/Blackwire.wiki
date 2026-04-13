@@ -13,6 +13,7 @@
 - 100% portable - funciona desde cualquier directorio
 - Frontend web moderno - no requiere Java
 - Bases de datos SQLite por proyecto
+- **Versión Desktop**: Empaquetado con Tauri + Docker para distribución standalone
 
 ### Altamente Extensible
 - Sistema de extensiones en Python
@@ -26,3 +27,4 @@
 - Git integration integrada
 - WebSocket viewer
 - JWT analyzer con documentación de ataques
+- **Docker isolation**: Versión desktop con contenedor aislado para máxima seguridad
