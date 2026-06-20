@@ -1,109 +1,130 @@
+# Instalación
+
 ## Requisitos Previos
 
 ### Sistema Operativo
 - Linux (cualquier distribución moderna)
-- Python 3.8 o superior
-- Node.js y npm (opcional pero recomendado para mejor performance)
+- Python 3.9 o superior
+- Node.js y npm (requeridos para transpilar el frontend con Sucrase)
 
 ### Dependencias del Sistema
 
 **Ubuntu/Debian:**
 ```bash
 sudo apt update
-sudo apt install python3 python3-pip python3-venv nodejs npm
+sudo apt install python3 python3-pip python3-venv nodejs npm make
 ```
 
 **Fedora/RHEL/CentOS:**
 ```bash
-sudo dnf install python3 python3-pip nodejs npm
+sudo dnf install python3 python3-pip nodejs npm make
 ```
 
 **Arch Linux:**
 ```bash
-sudo pacman -S python python-pip nodejs npm
+sudo pacman -S python python-pip nodejs npm make
 ```
 
-> **Nota sobre Node.js**: Se usa para pre-transpilación de JSX con Sucrase. Si no está disponible, la app funciona igual pero carga más lento (usa Babel en el browser como fallback).
+> **Nota sobre Node.js**: El frontend (JSX) se sirve **transpilado on-the-fly** por el backend usando Node + Sucrase. No existe fallback de Babel en el navegador: si Node no está disponible, la interfaz no carga. Node es obligatorio.
 
 ---
 
-## Método 1: Instalador Automático (Recomendado)
+## Método 1: Instalación con make (Recomendado)
 
-Este es el método más rápido y confiable:
+Este es el método más rápido y confiable. Todos los comandos de desarrollo viven en el `Makefile` (ejecuta `make help` para ver la lista completa).
 
 ```bash
 # 1. Clonar el repositorio
 git clone https://github.com/Glitchboi-sudo/Blackwire.git
 cd Blackwire
 
-# 2. Ejecutar el instalador
-chmod +x install.sh
-./install.sh
+# 2. Instalar (crea el venv, instala deps y genera el certificado mitmproxy)
+make install
 
-# 3. Lanzar la aplicación
-./launch-with-browser.sh
+# 3. Lanzar la aplicación (compila el frontend, arranca el backend y abre el navegador)
+make run
 ```
 
-### Qué hace el instalador
+Eso es todo. La app queda disponible en http://localhost:5000
 
-El script `install.sh` realiza automáticamente:
+### Qué hace `make install`
 
-1. ✅ Verifica versión de Python (3.8+)
-2. ✅ Verifica/instala pip
-3. ✅ Crea entorno virtual en `venv/`
-4. ✅ Instala dependencias desde `requirements.txt`
-5. ✅ Crea directorios necesarios (`projects/`)
-6. ✅ Genera certificados SSL de mitmproxy
-7. ✅ Hace ejecutables todos los scripts `.sh`
-8. ✅ Opcionalmente instala launcher en el menú de aplicaciones
+El objetivo `install` ejecuta `venv`, `deps` y `cert`:
+
+1. Crea el entorno virtual en `venv/`
+2. Actualiza pip e instala dependencias desde `requirements.txt`
+3. Genera el certificado CA de mitmproxy en `~/.mitmproxy/` (solo si no existe)
+
+### Comandos disponibles
+
+| Comando | Descripción |
+|---|---|
+| `make install` | Crea el venv, instala dependencias y genera el certificado mitmproxy |
+| `make run` | Compila el frontend, arranca el backend y abre el navegador |
+| `make serve` | Backend en primer plano (Ctrl-C para detener) |
+| `make start` | Backend en segundo plano |
+| `make stop` | Detiene el backend |
+| `make restart` | Reinicia el backend (necesario tras cambios en backend o extensiones) |
+| `make compile` | Transpila `frontend/App.jsx` → `frontend/App.compiled.js` |
+| `make cert` | Genera el certificado CA de mitmproxy si no existe |
+| `make verify` | Verifica dependencias y que el frontend compila |
+| `make clean` | Elimina venv, cachés y artefactos de runtime |
+| `make help` | Lista todos los objetivos |
+
+> **Importante**: No edites `frontend/App.compiled.js` a mano — es la salida de Sucrase y se sobrescribe en cada `make compile`. Edita siempre `frontend/App.jsx`.
 
 ---
 
 ## Método 2: Instalación Manual
 
-Si prefieres control total:
+Si prefieres control total sobre cada paso:
 
 ```bash
-# 1. Crear entorno virtual
+# 1. Crear y activar el entorno virtual
 python3 -m venv venv
-
-# 2. Activar entorno
 source venv/bin/activate
 
-# 3. Actualizar pip
+# 2. Actualizar pip e instalar dependencias Python
 pip install --upgrade pip
-
-# 4. Instalar dependencias Python
 pip install -r requirements.txt
 
-# 5. Instalar sucrase (opcional pero recomendado)
-npm install --save-dev sucrase
+# 3. Generar el certificado CA de mitmproxy (o usa `make cert`)
+python3 -c "from mitmproxy import certs; certs.CertStore.from_store('$HOME/.mitmproxy', 'mitmproxy', 2048)"
 
-# 6. Crear directorios necesarios
-mkdir -p projects
+# 4. Compilar el frontend
+make compile
 
-# 7. Hacer scripts ejecutables
-chmod +x *.sh
-
-# 8. Generar certificados SSL
-python3 -c "from mitmproxy import options; from mitmproxy.tools import main; main.mitmproxy([])" &
-sleep 2
-pkill -f mitmproxy
-
-# 9. Iniciar
-./launch-with-browser.sh
+# 5. Arrancar el backend
+make serve     # primer plano (Ctrl-C para parar)
+# o
+make run       # compila, arranca en segundo plano y abre el navegador
 ```
+
+> Las dependencias de Node (Sucrase) ya vienen resueltas en el repo (`package.json` / `node_modules`). Si falta, instálalas con `npm install`.
 
 ---
 
 ## Versión Desktop (Tauri + Docker)
 
-Para empaquetar Blackwire como **aplicación standalone** con instaladores nativos (.deb, .AppImage, .rpm, .dmg, .msi) y aislamiento Docker completo, ver:
+La versión Desktop empaqueta BlackWire como **aplicación standalone** con instaladores nativos y aislamiento Docker completo. 
+### Cómo se construye
 
-**📦 [Blackwire-compile](https://github.com/yourusername/Blackwire-compile)**
+Los instaladores se generan con **GitHub Actions** mediante el workflow [`.github/workflows/desktop.yml`](https://github.com/Glitchboi-sudo/Blackwire/blob/main/.github/workflows/desktop.yml), que se dispara:
 
-Características:
-- ✅ Aplicación nativa con Tauri (Rust + WebView)
-- ✅ Backend aislado en Docker (ataques contenidos)
-- ✅ Instaladores para Linux, macOS y Windows
-- ✅ System tray y auto-gestión del contenedor
+- Automáticamente al publicar un **tag** `v*` (por ejemplo `v1.0.0`), o
+- Manualmente desde la pestaña **Actions** del repo (`workflow_dispatch`).
+
+El workflow construye una imagen Docker compartida y produce un **GitHub Release** con instaladores:
+
+- **Linux**: `.deb`, `.AppImage`, `.rpm`
+- **macOS**: `.dmg`
+- **Windows**: `.msi`
+
+Descárgalos desde la sección [Releases](https://github.com/Glitchboi-sudo/Blackwire/releases).
+
+### Características
+
+- Aplicación nativa con Tauri (Rust + WebView)
+- Backend aislado en Docker (ataques contenidos)
+- Instaladores para Linux, macOS y Windows
+- System tray y auto-gestión del contenedor

@@ -1,18 +1,23 @@
+# Quick Start
+
 Esta guía te ayudará a capturar tu primera petición HTTP en menos de 5 minutos.
 
 ## 1. Iniciar BlackWire
 
 ```bash
 cd Blackwire
-./launch-with-browser.sh
+make run
 ```
 
-Esto abre automáticamente http://localhost:5000 en tu navegador.
+`make run` compila el frontend, arranca el backend en segundo plano y abre automáticamente http://localhost:5000 en tu navegador.
 
-**Alternativamente (sin abrir navegador):**
+**Alternativas:**
 ```bash
-./start.sh
+make serve     # backend en primer plano (Ctrl-C para parar), sin abrir navegador
+make start     # backend en segundo plano, sin abrir navegador
 ```
+
+> Si es la primera vez, ejecuta antes `make install` (crea el venv, instala dependencias y genera el certificado mitmproxy).
 
 ## 2. Crear un Proyecto
 
@@ -30,9 +35,18 @@ Los proyectos organizan tu trabajo - cada uno tiene su propia base de datos SQLi
 
 ## 4. Configurar tu Navegador
 
-Necesitas apuntar tu navegador al proxy de BlackWire.
+Necesitas apuntar tu navegador al proxy de BlackWire. La forma más rápida es el atajo integrado; si prefieres usar tu propio navegador, configúralo manualmente.
 
-### Opción A: Usar un Perfil Temporal de Firefox
+### Opción A: Launch Browser (Recomendado)
+
+BlackWire puede abrir un navegador con un **perfil dedicado ya configurado** para usar el proxy (incluye los flags para ignorar errores de certificado en Chromium):
+
+- Desde la UI: usa el botón **"Launch Browser"**, o
+- Vía API: `POST /api/browser/launch` (parámetro opcional `proxy_port`, por defecto 8080).
+
+Detecta automáticamente Chromium, Chrome, Brave o Firefox y arranca con un perfil aislado. Es la opción más rápida para empezar a capturar sin tocar la configuración de tu navegador habitual.
+
+### Opción B: Perfil Temporal de Firefox
 
 ```bash
 # Crear perfil temporal
@@ -45,7 +59,7 @@ firefox -P temp-profile --no-remote
 # Marca: "Also use this proxy for HTTPS"
 ```
 
-### Opción B: FoxyProxy (Recomendado)
+### Opción C: FoxyProxy
 
 1. Instala la extensión FoxyProxy
 2. Crea un proxy con:
@@ -54,7 +68,7 @@ firefox -P temp-profile --no-remote
    - Type: HTTP
 3. Activa el proxy
 
-### Opción C: Configurar Proxy del Sistema
+### Opción D: Configurar Proxy del Sistema
 
 **GNOME:**
 ```bash
@@ -62,6 +76,8 @@ gsettings set org.gnome.system.proxy mode 'manual'
 gsettings set org.gnome.system.proxy.http host 'localhost'
 gsettings set org.gnome.system.proxy.http port 8080
 ```
+
+> Para ver tráfico HTTPS necesitas el certificado CA instalado en el navegador. La Opción A ya ignora los errores de certificado en navegadores Chromium; para las demás, sigue [Certificados SSL](03-Certificados-SSL).
 
 ## 5. Navegar y Capturar Tráfico
 
@@ -126,7 +142,7 @@ req.method eq POST AND resp.code gte 400
 Cuando termines:
 
 ```bash
-./stop.sh
+make stop
 ```
 
 O click el botón **⏻** en la esquina superior derecha de la UI.

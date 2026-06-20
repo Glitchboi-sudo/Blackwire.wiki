@@ -1,5 +1,7 @@
-
 ## Problemas Comunes
+
+> `make install`, `make run`, `make serve`, `make start`, `make stop`, `make restart`,
+> `make compile`, `make verify`, `make clean`, `make help`. Ejecuta `make help` para la lista completa.
 
 ### Port Already in Use
 
@@ -15,9 +17,9 @@ lsof -i :8080
 kill <PID>
 ```
 
-**Solution 2 - Use stop script:**
+**Solution 2 - Detener Blackwire:**
 ```bash
-./stop.sh
+make stop
 ```
 
 **Solution 3 - Change port:**
@@ -57,7 +59,7 @@ pyenv local 3.10.0
 **Solution 1 - Reinstall certificate:**
 ```bash
 rm -rf ~/.mitmproxy
-./install.sh
+make install
 ```
 
 **Solution 2 - Verify certificate is installed:**
@@ -102,10 +104,9 @@ Cmd + Shift + R (Mac)
 ls frontend/App.compiled.js
 ```
 
-Si falta:
+Si falta o está desactualizado, recompílalo:
 ```bash
-cd frontend
-npx sucrase App.jsx -d . --transforms jsx
+make compile
 ```
 
 ---
@@ -157,10 +158,11 @@ def register():
     return MyExtensionClass()
 ```
 
-**Check 4 - Check backend logs:**
+**Check 4 - Reiniciar y revisar logs:**
+
+La descubierta de extensiones ocurre al arrancar, no en runtime. Reinicia tras cualquier cambio en extensiones y busca errores en la salida:
 ```bash
-# Buscar errors when starting
-./start.sh
+make restart
 ```
 
 ---
@@ -174,35 +176,24 @@ def register():
 
 **Solution 1 - Cerrar todas las conexiones:**
 ```bash
-./stop.sh
+make stop
 # Espera 5 seconds
-./start.sh
+make start
 ```
 
 **Solution 2 - Verificar integridad de la base de datos:**
 ```bash
-sqlite3 projects/my-project/data.db "PRAGMA integrity_check;"
+sqlite3 projects/my-project/blackwire.db "PRAGMA integrity_check;"
 ```
 
 **Solution 3 - Respaldar y recuperar:**
 ```bash
 # Backup
-cp projects/my-project/data.db projects/my-project/data.db.backup
+cp projects/my-project/blackwire.db projects/my-project/blackwire.db.backup
 
 # Recover
-sqlite3 projects/my-project/data.db.backup ".dump" | sqlite3 projects/my-project/data.db.new
-mv projects/my-project/data.db.new projects/my-project/data.db
-```
-
----
-
-### Permission Denied
-
-**Error**: `Permiso denegado: './start.sh'`
-
-**Solución:**
-```bash
-chmod +x *.sh
+sqlite3 projects/my-project/blackwire.db.backup ".dump" | sqlite3 projects/my-project/blackwire.db.new
+mv projects/my-project/blackwire.db.new projects/my-project/blackwire.db
 ```
 
 ---
@@ -213,10 +204,10 @@ chmod +x *.sh
 
 **Solución:**
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+make install
 ```
+
+Esto crea el venv, instala `requirements.txt` y genera el certificado de mitmproxy.
 
 ---
 
@@ -224,29 +215,37 @@ pip install -r requirements.txt
 
 **Problem**: Launcher in menu doesn't start BlackWire
 
-**Check 1 - Launcher installed:**
+El lanzador `.desktop` se distribuye en `assets/blackwire.desktop` y ejecuta `make -C <ruta> run`.
+Al instalarlo, los marcadores `INSTALL_PATH` deben apuntar a la ruta real de tu copia de Blackwire.
+
+**Check 1 - Launcher instalado:**
 ```bash
 ls ~/.local/share/applications/blackwire.desktop
 ```
 
-**Check 2 - Path correct:**
+**Check 2 - Path correcto:**
 ```bash
-cat ~/.local/share/applications/blackwire.desktop | grep Exec
+cat ~/.local/share/applications/blackwire.desktop | grep -E "Exec|Path"
 ```
 
-Should match your actual BlackWire path.
+`Exec` debe ser `make -C /ruta/real/a/Blackwire run` (sin `INSTALL_PATH` sin reemplazar).
 
-**Solution - Reinstall:**
+**Solución - Reinstalar el lanzador:**
 ```bash
-./uninstall-desktop.sh
-./install-desktop.sh
+cp assets/blackwire.desktop ~/.local/share/applications/blackwire.desktop
+# Reemplaza INSTALL_PATH por la ruta absoluta de tu copia de Blackwire:
+sed -i "s|INSTALL_PATH|$(pwd)|g" ~/.local/share/applications/blackwire.desktop
 ```
 
 ---
 
 ### High Memory Usage
 
-**Cause**: Large number of requests in database
+> **Nota:** El export de proyectos ahora es **streaming** (serializa el JSON fila por fila),
+> así que ya no consume RAM proporcional al tamaño del historial. Si veías picos de memoria
+> al exportar, ya no aplican.
+
+**Cause**: Gran cantidad de requests en la base de datos.
 
 **Solution 1 - Clean old requests:**
 ```sql
@@ -258,20 +257,11 @@ DELETE FROM requests WHERE timestamp < date('now', '-30 days');
 - Create fresh project
 - Import only needed data
 
-**Solution 3 - Increase system limits:**
-```bash
-# Check current limit
-ulimit -v
-
-# Increase
-ulimit -v unlimited
-```
-
 ---
 
 ### Can't Stop Server
 
-**Problem**: `./stop.sh` doesn't work
+**Problem**: `make stop` doesn't work
 
 **Solution 1 - API shutdown:**
 ```bash
@@ -311,24 +301,24 @@ If puedes't solve your issue:
 
 ### Carga Lenta del Frontend
 
-**Solution 1 - Install Node.js:**
+**Solution 1 - Install Node.js (para compilar con sucrase):**
 ```bash
 sudo apt install nodejs npm
-npm install --save-dev sucrase
 ```
 
 **Solution 2 - Pre-compilar:**
 ```bash
-cd frontend
-npx sucrase App.jsx -d . --transforms jsx
+make compile
 ```
 
 ### Consultas Lentas de Base de Datos
 
-**Solution 1 - Agregar índices:**
+> Blackwire ya crea índices sobre `requests` (timestamp, status, scope, saved, type, id) al
+> inicializar la base de datos, así que normalmente no necesitas añadirlos a mano.
+
+**Solution 1 - Índices adicionales (si filtras mucho por host):**
 ```sql
-CREATE INDEX idx_requests_timestamp ON requests(timestamp);
-CREATE INDEX idx_requests_host ON requests(host);
+CREATE INDEX IF NOT EXISTS idx_requests_host ON requests(url);
 ```
 
 **Solution 2 - Enable Modo WAL:**
@@ -338,9 +328,8 @@ PRAGMA journal_mode=WAL;
 
 ### Carga Lenta de Extensiones
 
-**Verificar:** Demasiadas habilitadas extensions
+**Verificar:** Demasiadas extensiones habilitadas.
 
-**Solución:** Deshabilitar las no usadas extensions
+**Solución:** Deshabilitar las extensiones no usadas. Tras el cambio, `make restart`.
 
 ---
-

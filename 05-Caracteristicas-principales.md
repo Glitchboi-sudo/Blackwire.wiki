@@ -260,7 +260,7 @@ Un proyecto es un workspace aislado que contiene:
 - Scope configuration
 - Git commits
 
-**Storage**: Cada proyecto tiene su propia base de datos SQLite en `projects/{project_name}/data.db`.
+**Storage**: Cada proyecto tiene su propia base de datos SQLite en `projects/{project_name}/blackwire.db`, junto a un `config.json`.
 
 ### Crear Proyecto
 
