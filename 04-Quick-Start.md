@@ -9,19 +9,20 @@ cd Blackwire
 make run
 ```
 
-`make run` compila el frontend, arranca el backend en segundo plano y abre automáticamente http://localhost:5000 en tu navegador.
+`make run` instala dependencias, arranca el backend y lanza la ventana de la app nativa de escritorio. Ya no compila ningún frontend ni abre http://localhost:5000 en el navegador: la interfaz es una aplicación de escritorio nativa (PySide6/Qt).
 
 **Alternativas:**
 ```bash
-make serve     # backend en primer plano (Ctrl-C para parar), sin abrir navegador
-make start     # backend en segundo plano, sin abrir navegador
+make serve     # backend en primer plano (Ctrl-C para parar), sin app
+make start     # backend en segundo plano, sin app
+python desktop/run.py   # lanza la app de escritorio (tras 'make start')
 ```
 
 > Si es la primera vez, ejecuta antes `make install` (crea el venv, instala dependencias y genera el certificado mitmproxy).
 
 ## 2. Crear un Proyecto
 
-1. En la tab **Projects**, click "Create New Project"
+1. En la pestaña **Projects** de la app de escritorio, click "Create New Project"
 2. Ingresa un nombre (ej. "my-first-project")
 3. Click "Create"
 
@@ -29,19 +30,19 @@ Los proyectos organizan tu trabajo - cada uno tiene su propia base de datos SQLi
 
 ## 3. Iniciar el Proxy
 
-1. Click el botón **"▶ Start"** en la esquina superior derecha
+1. Click el botón **"▶ Start"** en el control de proxy de la barra de estado (abajo)
 2. Confirma que el puerto es 8080 (default)
-3. El proxy está ahora escuchando en `localhost:8080`
+3. El proxy está ahora escuchando en `localhost:8080` (puedes pararlo con **"■ Stop"** en el mismo control)
 
 ## 4. Configurar tu Navegador
 
-Necesitas apuntar tu navegador al proxy de BlackWire. La forma más rápida es el atajo integrado; si prefieres usar tu propio navegador, configúralo manualmente.
+Este navegador es la **fuente de tráfico objetivo** que quieres interceptar: es algo distinto de la interfaz de BlackWire (que ya es una app de escritorio nativa, no una pestaña del navegador). Necesitas apuntar ese navegador al proxy de BlackWire. La forma más rápida es el atajo integrado; si prefieres usar tu propio navegador, configúralo manualmente.
 
 ### Opción A: Launch Browser (Recomendado)
 
 BlackWire puede abrir un navegador con un **perfil dedicado ya configurado** para usar el proxy (incluye los flags para ignorar errores de certificado en Chromium):
 
-- Desde la UI: usa el botón **"Launch Browser"**, o
+- Desde la app de escritorio: usa el botón **"Launch Browser"**, o
 - Vía API: `POST /api/browser/launch` (parámetro opcional `proxy_port`, por defecto 8080).
 
 Detecta automáticamente Chromium, Chrome, Brave o Firefox y arranca con un perfil aislado. Es la opción más rápida para empezar a capturar sin tocar la configuración de tu navegador habitual.
@@ -82,7 +83,7 @@ gsettings set org.gnome.system.proxy.http port 8080
 ## 5. Navegar y Capturar Tráfico
 
 1. En tu navegador configurado, visita: http://example.com
-2. Ve a la tab **History** en BlackWire
+2. En la app de escritorio, ve a la pantalla **Proxy** → sub-tab **HTTP history**
 3. Verás todas las peticiones capturadas en tiempo real
 
 **Cada request muestra:**
@@ -103,7 +104,7 @@ gsettings set org.gnome.system.proxy.http port 8080
 ## 7. Enviar al Repeater
 
 1. Click derecho en un request → "Send to Repeater"
-2. Ve a la tab **Repeater**
+2. Ve a la pestaña **Repeater** (barra superior)
 3. Modifica el request (headers, body, URL)
 4. Click **"Send"** para reenviar
 5. Inspecciona la response
@@ -112,7 +113,7 @@ gsettings set org.gnome.system.proxy.http port 8080
 
 Para pausar y modificar requests en tiempo real:
 
-1. Click **"Intercept"** en la esquina superior
+1. En la pantalla **Proxy**, abre el sub-tab **Intercept**
 2. Activa **"Intercept Requests"**
 3. Navega en tu navegador
 4. Cada request se pausará en BlackWire
@@ -121,7 +122,7 @@ Para pausar y modificar requests en tiempo real:
 
 ## 9. Usar HTTPQL para Filtrar
 
-En el campo de búsqueda de History, prueba:
+En el campo de búsqueda de **HTTP history** (pantalla Proxy), prueba:
 
 ```
 # Solo requests GET
@@ -145,4 +146,4 @@ Cuando termines:
 make stop
 ```
 
-O click el botón **⏻** en la esquina superior derecha de la UI.
+`make stop` detiene el backend. El proxy en sí se detiene desde el control de proxy de la barra de estado con el botón **"■ Stop"**.

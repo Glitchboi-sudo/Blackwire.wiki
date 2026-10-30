@@ -1,6 +1,6 @@
 # Arquitectura
 
-Blackwire es un interceptor de proxy HTTP/HTTPS autoalojado y portátil. El código fue **refactorizado de un monolito a una arquitectura modular**: el backend dejó de ser un único `main.py` gigante y el frontend dejó de ser un único `App.jsx` gigante. Hoy el backend es una *app factory* delgada que registra un router por dominio, y el frontend es un *shell* de coordinación que delega cada pestaña a su propio componente.
+Blackwire es un interceptor de proxy HTTP/HTTPS autoalojado y portátil. El código fue **refactorizado de un monolito a una arquitectura modular**: el backend dejó de ser un único `main.py` gigante y la UI se reescribió como una **app de escritorio nativa en PySide6/Qt**. Hoy el backend es una *app factory* delgada que registra un router por dominio, y el frontend es una app de escritorio nativa — un *shell* (`main.py`) con un widget por herramienta bajo `widgets/`.
 
 Esta página describe cómo encajan las piezas. Si vas a contribuir código, complementa esta lectura con [09 — Desarrollo](09-Desarrollo).
 
@@ -8,15 +8,14 @@ Esta página describe cómo encajan las piezas. Si vas a contribuir código, com
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                         Navegador                              │
-│              Frontend React (módulos ES nativos)              │
+│          App de escritorio nativa (PySide6/Qt —               │
+│                    corre en el host)                          │
 └───────────────────────────┬──────────────────────────────────┘
                             │ HTTP + WebSocket (/ws)
                             ↓
 ┌──────────────────────────────────────────────────────────────┐
 │              FastAPI — backend/main.py (:5000)                │
 │  app factory: registra 1 router por dominio (backend/routes/) │
-│  sirve el frontend estático y lo transpila on-the-fly         │
 └───────────────────────────┬──────────────────────────────────┘
             ┌────────────────┼─────────────────────┐
             ↓                ↓                     ↓
@@ -34,7 +33,7 @@ Esta página describe cómo encajan las piezas. Si vas a contribuir código, com
 
 El **proxy de mitmproxy corre en un proceso aparte** con su propio ciclo de vida. No comparte memoria con FastAPI: se comunica con el backend a través de archivos (`.proxy_config.json` y archivos `.action_*.json`). Esto significa que el proxy puede seguir interceptando aunque la API se recargue, y viceversa.
 
-> **Versión de escritorio**: el empaquetado con Tauri + Docker vive en el directorio [`packaging/`](https://github.com/Glitchboi-sudo/Blackwire/tree/main/packaging) del mismo repositorio, construido por el workflow `.github/workflows/desktop.yml`. (El antiguo repositorio separado *Blackwire-compile* quedó obsoleto.)
+> **Versión de escritorio**: el empaquetado con **PyInstaller + Docker** vive en el directorio [`packaging/`](https://github.com/Glitchboi-sudo/Blackwire/tree/main/packaging) del mismo repositorio. El backend corre aislado en un contenedor Docker gestionado por la propia GUI (`desktop/blackwire_desktop/docker_runtime.py`), y los bundles se construyen con el workflow `.github/workflows/desktop.yml`. (El antiguo repositorio separado *Blackwire-compile* quedó obsoleto.)
 
 ---
 
@@ -45,9 +44,10 @@ El **proxy de mitmproxy corre en un proceso aparte** con su propio ciclo de vida
 Su único trabajo es ensamblar la aplicación:
 
 - Configura logging y el `lifespan` (inicializa la DB del proyecto activo al arrancar y detiene el proxy al salir).
-- Pre-transpila `App.jsx → App.compiled.js` y sirve los módulos del frontend.
 - Importa los routers de `backend/routes/` y los registra con `app.include_router(...)`.
-- Expone el endpoint WebSocket `/ws` para empujar actualizaciones en tiempo real al frontend.
+- Expone el endpoint WebSocket `/ws` para empujar actualizaciones en tiempo real a la app de escritorio.
+
+Ya **no transpila ni sirve ningún frontend**: la app de escritorio corre en el host y consume la API por REST + WebSocket.
 
 No contiene lógica de negocio: toda vive en los módulos de abajo.
 
@@ -104,8 +104,7 @@ Algunos routers reciben sus dependencias por inyección (`init_*_routes(get_db=.
 | `utils/httpql.py` | Compilador HTTPQL → SQL. |
 | `utils/scope.py` | `match_scope()` — decide si un flujo está en alcance. |
 | `utils/git_manager.py` | Operaciones Git. |
-| `utils/extensions_loader.py` | Descubre extensiones, lee `EXTENSION_META`, compila sus `.ui.jsx`. |
-| `utils/jsx.py` | Transpila los `.jsx` del frontend a JS on-the-fly (con caché por mtime). |
+| `utils/extensions_loader.py` | Descubre extensiones y lee `EXTENSION_META`. |
 | `utils/bypass_manager.py` | Gestión de reglas de bypass. |
 | `utils/response_optimizer.py` | Optimización/normalización de respuestas. |
 
@@ -113,7 +112,7 @@ Algunos routers reciben sus dependencias por inyección (`init_*_routes(get_db=.
 
 1. `services/proxy_control.py` lanza mitmproxy como proceso aparte, cargándole `backend/mitm_addon.py` como addon.
 2. El addon (`class BlackwireAddon`) intercepta los flujos vía sus hooks.
-3. Los flujos se guardan en la DB SQLite del proyecto y se empujan al frontend por WebSocket.
+3. Los flujos se guardan en la DB SQLite del proyecto y se empujan a la app de escritorio por WebSocket.
 4. El addon aplica las extensiones habilitadas en cada flujo.
 
 Hooks del addon (nombres reales en `mitm_addon.py`):
@@ -130,65 +129,42 @@ class BlackwireAddon:
 
 ---
 
-## Frontend
+## App de escritorio
 
-### Carga sin bundler
-
-No hay Webpack ni Vite. El frontend se carga como **módulos ES nativos**:
-
-- El navegador pide `/src/components/...`, `/src/context/...`, etc.
-- El backend transpila los `.jsx` a JS al vuelo con `backend/utils/jsx.py` (Sucrase vía `node`), cacheado por mtime.
-- Los archivos `.js` (hooks, services, utils) se sirven crudos, sin transpilar.
-- `App.jsx` se pre-transpila a `App.compiled.js` (que **nunca** se edita a mano).
+La UI es una **app de escritorio nativa en PySide6/Qt** que corre en el host y consume el backend por REST (`http://127.0.0.1:5000`) y WebSocket (`ws://127.0.0.1:5000/ws`). No hay navegador, ni bundler, ni transpilación.
 
 ### Estructura
 
 ```
-frontend/
-├── App.jsx                       # shell: estado compartido + navegación
-├── App.compiled.js               # salida de Sucrase (GENERADA, no editar)
-├── themes.js                     # 15 temas de color
-└── src/
-    ├── components/
-    │   ├── tabs/                  # 1 componente por pestaña
-    │   │   ├── ProjectsPanel.jsx
-    │   │   ├── HistoryPanel.jsx
-    │   │   ├── InterceptPanel.jsx
-    │   │   ├── ScopePanel.jsx
-    │   │   ├── RepeaterPanel.jsx
-    │   │   ├── CollectionsPanel.jsx
-    │   │   ├── IntruderPanel.jsx
-    │   │   ├── SensitivePanel.jsx
-    │   │   ├── ChepyPanel.jsx
-    │   │   ├── ComparePanel.jsx
-    │   │   ├── ConsolePanel.jsx
-    │   │   ├── ExtensionsPanel.jsx
-    │   │   ├── ExtensionTabsPanel.jsx
-    │   │   └── GitPanel.jsx
-    │   └── extensions/            # UIs de extensión
-    │       ├── MatchReplaceUI.jsx
-    │       ├── SchemaBasedUI.jsx
-    │       └── DynamicExtensionUI.jsx
-    ├── context/                   # contextos React
-    ├── hooks/                     # lógica de dominio por feature
-    ├── services/                  # llamadas a la API
-    └── utils/                     # helpers
+desktop/blackwire_desktop/
+├── main.py              # shell: ThemeManager, docks, menús (QMainWindow/QDockWidget)
+├── api.py               # cliente REST — el ÚNICO límite HTTP de la app
+├── ws_client.py         # cliente WebSocket (/ws) para actualizaciones en vivo
+├── docker_runtime.py    # gestiona el contenedor del backend en builds empaquetados
+├── backend_server.py    # arranca uvicorn en desarrollo
+├── widgets/             # un widget por herramienta
+└── …                    # módulos de lógica cliente (abajo)
 ```
 
-`BypassManager` también es un componente extraído. Existe un **ErrorBoundary por pestaña**: si una pestaña falla, no tumba toda la GUI — solo se muestra el error de esa pestaña.
+Módulos de lógica del lado cliente: `httpql.py`, `sitemap.py`, `diff.py`, `intruder.py`, `sensitive.py`, `jwt_tool.py`, `rawhttp.py`, `themes.py` (17 temas + QSS + densidad) y `commands.py` (paleta de comandos Ctrl+K). El lanzador es `desktop/run.py`.
 
 ### Flujo de estado
 
 ```
-Acción del usuario → llamada API (src/services) → backend → DB
-                  → respuesta → actualizar estado en App.jsx → re-render del panel
+Acción del usuario → api.py (REST) → backend → DB
+                  → respuesta → actualiza el widget correspondiente
 ```
 
 ### Flujo WebSocket (tiempo real)
 
 ```
-Nuevo flujo → mitmproxy → mitm_addon → backend → /ws → frontend → actualiza el historial
+Nuevo flujo → mitmproxy → mitm_addon → backend → /ws → ws_client.py
+            → la app antepone (prepend) la fila en la tabla virtualizada del historial
 ```
+
+### Renderizado seguro
+
+El contenido interceptado (requests/responses) se muestra siempre como **texto plano** (`setPlainText`), nunca como HTML. Esto elimina de raíz la clase de ataques XSS/render que existía en la UI web.
 
 ---
 
@@ -291,7 +267,7 @@ mitmproxy (:8080)
     │   ├→ intercepción manual (si está activa: hold/forward/drop)
     │   ├→ aplica extensiones (on_request)
     │   ├→ guarda en SQLite
-    │   └→ push por WebSocket al frontend
+    │   └→ push por WebSocket a la app de escritorio
     │
     ↓
 Servidor objetivo
@@ -302,7 +278,7 @@ mitmproxy recibe la response
     ├→ BlackwireAddon.response()
     │   ├→ aplica extensiones (on_response)
     │   ├→ actualiza SQLite
-    │   └→ push por WebSocket al frontend
+    │   └→ push por WebSocket a la app de escritorio
     │
     ↓
 Response al navegador
@@ -311,16 +287,12 @@ Response al navegador
 ## Flujo de carga de la UI de una extensión
 
 ```
-El frontend pide GET /api/extensions
+La app de escritorio pide GET /api/extensions
     │
     ↓
 extensions_loader lee EXTENSION_META de cada extensión
     │
-    ├→ ¿tiene ui_schema?      → el frontend renderiza SchemaBasedUI (formulario)
-    ├→ ¿tiene .ui.jsx?        → GET /api/extensions/{name}/ui.js
-    │                            eval(code) → window.BlackwireExtensions[name]
-    │                            React.createElement(componente, props)
-    └→ ¿custom hardcoded?     → componente legacy en el frontend
+    └→ ui_schema → la app de escritorio renderiza el formulario auto-generado
 ```
 
 Detalles del sistema de extensiones en [07 — Sistema de Extensiones](07-Sistema-de-Extensiones).

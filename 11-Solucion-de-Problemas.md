@@ -1,7 +1,7 @@
 ## Problemas Comunes
 
 > `make install`, `make run`, `make serve`, `make start`, `make stop`, `make restart`,
-> `make compile`, `make verify`, `make clean`, `make help`. Ejecuta `make help` para la lista completa.
+> `make verify`, `make clean`, `make help`. Ejecuta `make help` para la lista completa.
 
 ### Port Already in Use
 
@@ -79,34 +79,40 @@ certutil -d sql:$HOME/.pki/nssdb -L | grep mitmproxy
 
 ---
 
-### Frontend Not Loading
+### La app de escritorio no conecta
 
-**Problem**: Página en blanco or "No se puede conectar"
+**Problem**: La app nativa no muestra datos or "No se puede conectar"
 
-**Check 1 - Is backend running?**
+La app de escritorio (PySide6/Qt) corre en el host y habla con el backend por REST
+(`http://127.0.0.1:5000`) + WebSocket (`ws://127.0.0.1:5000/ws`). Si la UI aparece vacía
+o sin conexión, casi siempre es el backend el que no está arriba.
+
+**Check 1 - ¿El backend está corriendo?**
 ```bash
 curl http://localhost:5000/api/projects
+# o arráncalo:
+make start
 ```
 
-**Check 2 - Check browser console:**
-- Press F12 → Console tab
-- Buscar errors
-
-**Check 3 - Clear cache:**
+**Check 2 - Lanzar la app directamente:**
 ```bash
-# Recarga fuerte
-Ctrl + Shift + R (Linux/Windows)
-Cmd + Shift + R (Mac)
+python desktop/run.py
 ```
 
-**Check 4 - Verificar que el archivo existe:**
+**Check 3 - Smoke test sin UI (headless):**
 ```bash
-ls frontend/App.compiled.js
+python desktop/run.py --selftest
 ```
 
-Si falta o está desactualizado, recompílalo:
+**Check 4 - Verificar PySide6 en el venv:**
 ```bash
-make compile
+# PySide6 debe estar instalado en el entorno virtual
+python -c "import PySide6; print(PySide6.__version__)"
+```
+
+Si el proxy o la app parecen colgados, reinicia el backend:
+```bash
+make restart
 ```
 
 ---
@@ -114,7 +120,7 @@ make compile
 ### Proxy Not Capturing Traffic
 
 **Check 1 - Proxy is running:**
-- Buscar "▶ Start" button (green = running)
+- Revisa el widget de control del proxy en la barra de estado (verde = running)
 
 **Check 2 - Browser proxy config:**
 ```bash
@@ -134,7 +140,7 @@ HTTPS Proxy: localhost:8080
 
 ### Extension Not Loading
 
-**Problem**: Extension doesn't appear in tab Extensions
+**Problem**: La extensión no se carga en la app de escritorio
 
 **Check 1 - Archivo existe:**
 ```bash
@@ -216,6 +222,7 @@ Esto crea el venv, instala `requirements.txt` y genera el certificado de mitmpro
 **Problem**: Launcher in menu doesn't start BlackWire
 
 El lanzador `.desktop` se distribuye en `assets/blackwire.desktop` y ejecuta `make -C <ruta> run`.
+`make run` arranca el backend y lanza la app nativa de escritorio (no abre un navegador).
 Al instalarlo, los marcadores `INSTALL_PATH` deben apuntar a la ruta real de tu copia de Blackwire.
 
 **Check 1 - Launcher instalado:**
@@ -274,6 +281,9 @@ ps aux | grep main.py
 kill <PID>
 ```
 
+> **Nota:** Esto detiene el backend. La ventana de la app de escritorio es un proceso
+> aparte: ciérrala normalmente.
+
 **Solution 3 - Force kill:**
 ```bash
 pkill -9 -f "python.*main.py"
@@ -298,18 +308,6 @@ If puedes't solve your issue:
 ---
 
 ## Consejos de Rendimiento
-
-### Carga Lenta del Frontend
-
-**Solution 1 - Install Node.js (para compilar con sucrase):**
-```bash
-sudo apt install nodejs npm
-```
-
-**Solution 2 - Pre-compilar:**
-```bash
-make compile
-```
 
 ### Consultas Lentas de Base de Datos
 

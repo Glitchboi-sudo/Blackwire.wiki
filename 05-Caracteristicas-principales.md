@@ -16,7 +16,7 @@ BlackWire soporta múltiples modos de proxy:
 
 ### Habilitar Intercept
 
-1. Click botón **"Intercept"** en header
+1. Ve a la pantalla **Proxy** → sub-pestaña **Intercept**
 2. Activa **"Intercept Requests"** o **"Intercept Responses"**
 3. Navega en tu navegador
 4. Cada request/response se pausa para edición
@@ -235,8 +235,8 @@ Compara dos requests/responses lado a lado con diff visual.
 3. Ve a la tab **Compare**
 4. Alterna entre vista Request/Response
 5. Las diferencias se resaltan:
-   - 🟢 Verde = Añadido
-   - 🔴 Rojo = Eliminado
+   - Verde = Añadido
+   - Rojo = Eliminado
 
 **Algoritmo**: Usa Longest Common Subsequence (LCS) para diff preciso.
 
@@ -258,7 +258,6 @@ Un proyecto es un workspace aislado que contiene:
 - Session rules
 - Filter presets
 - Scope configuration
-- Git commits
 
 **Storage**: Cada proyecto tiene su propia base de datos SQLite en `projects/{project_name}/blackwire.db`, junto a un `config.json`.
 
@@ -270,8 +269,7 @@ Un proyecto es un workspace aislado que contiene:
 
 ### Cambiar Proyecto Activo
 
-1. Tab **Projects** → Click en el proyecto deseado
-2. O usa el dropdown en el header
+1. Tab **Projects** → Click en el proyecto deseado (el badge de proyecto activo en la barra de estado se actualiza)
 
 ### Exportar/Importar
 
@@ -293,4 +291,4 @@ Un proyecto es un workspace aislado que contiene:
 1. Tab **Projects** → Click derecho en proyecto
 2. **"Delete Project"** → Confirmar
 
-⚠️ **Esto elimina permanentemente todos los datos del proyecto.**
+**Advertencia:** Esto elimina permanentemente todos los datos del proyecto.

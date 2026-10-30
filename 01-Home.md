@@ -13,32 +13,32 @@
 ### Portable y Ligero
 - Sin instalación compleja - solo `make install` y listo
 - 100% portable - funciona desde cualquier directorio
-- Frontend web moderno - no requiere Java
 - Bases de datos SQLite por proyecto
-- **Versión Desktop**: Empaquetado con Tauri + Docker para distribución standalone
+- **Versión Desktop**: Empaquetado con PyInstaller + Docker para distribución standalone
 
 ### Altamente Extensible
 - Sistema de extensiones en Python
 - UI generada automáticamente con schemas JSON
-- UI dinámica con archivos `.ui.jsx` sin recompilar
 - Acceso total al motor mitmproxy
 
 ### Features Modernas
-- 15 temas de color incluidos
+- 17 temas de color incluidos
 - Import/Export compatible con Burp Suite
-- Git integration integrada
 - WebSocket viewer
 - JWT analyzer con documentación de ataques
+- Servidor MCP integrado para agentes de IA
 - **Docker isolation**: Versión desktop con contenedor aislado para máxima seguridad
 
 ## Stack Técnico
 
 - **Backend**: FastAPI + Python (3.9+)
 - **Motor de interceptación**: mitmproxy
-- **Frontend**: React sin bundler — el JSX se transpila on-the-fly con Sucrase (requiere Node)
+- **Frontend**: aplicación de escritorio nativa en PySide6/Qt (la única UI)
 - **Almacenamiento**: SQLite, una base de datos por proyecto
 
-El frontend se sirve como archivos estáticos desde FastAPI; no hay Webpack ni Vite. La transpilación de JSX la realiza el backend usando Node + Sucrase, por lo que **Node es necesario** para que la UI cargue.
+> **v2.0.0**: la antigua UI web (React) está EOL y fue eliminada; la única interfaz es la app de escritorio nativa.
+
+La app de escritorio se ejecuta en el host y se comunica con el backend a través de REST + WebSocket.
 
 ## Empezar
 

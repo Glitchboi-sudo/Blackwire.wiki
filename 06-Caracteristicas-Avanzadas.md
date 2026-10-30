@@ -101,7 +101,7 @@ Automatiza la extracción de valores desde responses usando regex.
 
 ### Crear Session Rule
 
-1. Tab **Collections** → Sub-tab **"Session Rules"**
+1. Tab **Herramientas** → sub-pestaña **"Session"**
 2. Click **"Add Rule"**
 3. Configura:
    - **Rule Name**: Nombre descriptivo
@@ -184,12 +184,12 @@ Mide la "aleatoriedad" de strings para reducir falsos positivos.
 - `4.0-4.5`: Menos resultados, alta precisión
 
 **Qué detecta:**
-- ✅ Strings aleatorios (tokens, keys) → alta entropía
-- ❌ Texto normal ("hello world") → baja entropía
+- Strings aleatorios (tokens, keys) → alta entropía
+- Texto normal ("hello world") → baja entropía
 
 ### Workflow
 
-1. Tab **Sensitive**
+1. Tab **Herramientas** → sub-pestaña **Sensitive**
 2. Click **"Scan All Requests"**
 3. Ajusta slider de **Shannon Entropy** si hay muchos false positives
 4. Revisa hallazgos por categoría
@@ -198,7 +198,7 @@ Mide la "aleatoriedad" de strings para reducir falsos positivos.
    - Copiar valor detectado
    - Navegar a request original
 
-**Nota**: El escaneo es 100% client-side - ningún dato sale del navegador.
+**Nota**: El escaneo corre **en la app de escritorio** (cliente) sobre el historial ya capturado; ningún dato sale de tu equipo.
 
 ---
 
@@ -208,7 +208,7 @@ Analiza y prueba tokens JWT.
 
 ### Decodificar JWT
 
-1. Tab **Cipher** → Sub-tab **"JWT"**
+1. Tab **Herramientas** → sub-pestaña **Decoder** → **"JWT"**
 2. Pega el token JWT
 3. Visualiza:
    - **Header**: Algoritmo, tipo
@@ -261,7 +261,7 @@ Encoder/decoder visual con recetas encadenables.
 
 ### Cómo Usar
 
-1. Tab **Cipher**
+1. Tab **Herramientas** → sub-pestaña **Decoder** → **Cipher**
 2. Input: Pega datos en panel de entrada
 3. Busca operaciones desde la lista
 4. Click para agregar a la receta
@@ -337,7 +337,7 @@ Captura y visualiza tráfico WebSocket.
 
 ### Workflow
 
-1. Tab **History** → Sub-tab **"WS"**
+1. Tab **Proxy** → sub-pestaña **"WS"**
 2. Panel izquierdo: Selecciona conexión WebSocket
 3. Panel central: Lista de frames
 4. Panel derecho: Detalle del frame seleccionado

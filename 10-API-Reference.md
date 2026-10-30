@@ -2,6 +2,8 @@
 
 El backend de Blackwire es una aplicación **FastAPI**. La lógica REST está organizada por dominio: hay un *router* (`APIRouter`) por feature en `backend/routes/`, y `main.py` los registra a todos.
 
+> Esta API la consume la **app de escritorio nativa** (PySide6/Qt) sobre REST (`http://127.0.0.1:5000`) + WebSocket (`ws://127.0.0.1:5000/ws`), y también el **servidor MCP** (`blackwire-mcp`) que la expone a agentes de IA. Ya no existe un frontend web.
+
 La forma más fiable de explorar la API completa es la documentación interactiva **Swagger**, disponible mientras el backend corre:
 
 ```
@@ -190,7 +192,7 @@ Obtener el historial HTTP.
 Detalle completo de un request (headers, body, response).
 
 ### POST /api/requests/search
-Búsqueda con **HTTPQL**. El frontend envía el AST de la query ya parseado.
+Búsqueda con **HTTPQL**. La app de escritorio envía el AST de la query ya parseado.
 
 **Request:**
 ```json
@@ -370,8 +372,7 @@ Obtener la metadata de todas las extensiones.
 ### PUT /api/extensions/{name}
 Actualizar la configuración de una extensión.
 
-### GET /api/extensions/{name}/ui.js
-Obtener la UI dinámica compilada de una extensión (si existe).
+> El endpoint legacy `GET /api/extensions/{name}/ui.js` (UI dinámica `.ui.jsx` compilada) fue **retirado en v2.0.0** junto con el frontend web. Las extensiones ahora son solo **Schema-Driven**: la app de escritorio renderiza su formulario desde `EXTENSION_META["ui_schema"]`.
 
 ---
 
@@ -387,7 +388,7 @@ Obtener la UI dinámica compilada de una extensión (si existe).
 
 ## Endpoints internos (`internal.py`)
 
-> Uso interno. Los invoca el addon de mitmproxy (`mitm_addon.py`), no el frontend.
+> Uso interno. Los invoca el addon de mitmproxy (`mitm_addon.py`), no la app de escritorio.
 
 - `POST /api/internal/request` - El addon registra un request/response capturado.
 - `POST /api/internal/intercept` - El addon consulta/aplica decisiones de interceptación.
